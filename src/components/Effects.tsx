@@ -73,7 +73,12 @@ export const SpotlightCard: React.FC<SpotlightCardProps> = ({
   const cardRef = useRef<HTMLDivElement>(null);
   const [tilt, setTilt] = useState({ rx: 0, ry: 0, hover: false });
 
+  const isFinePointer = () =>
+    typeof window !== 'undefined' &&
+    window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!isFinePointer()) return;
     const el = cardRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
@@ -132,6 +137,12 @@ export const TiltFrame: React.FC<TiltFrameProps> = ({
   const [transform, setTransform] = useState('perspective(1200px) rotateX(0deg) rotateY(0deg)');
 
   const onMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (
+      typeof window !== 'undefined' &&
+      !window.matchMedia('(hover: hover) and (pointer: fine)').matches
+    ) {
+      return;
+    }
     const el = ref.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();

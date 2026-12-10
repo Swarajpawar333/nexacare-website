@@ -7,6 +7,7 @@ import {
   Bot,
   Brain,
   CheckCircle2,
+  ChevronDown,
   Cloud,
   ExternalLink,
   FileScan,
@@ -44,11 +45,22 @@ const AI_ICON_MAP: Record<string, React.ReactNode> = {
 
 const CURRENT_YEAR = new Date().getFullYear();
 
+const SERVICE_NAV_ITEMS = [
+  { label: 'Dashboards', href: '#dashboards', note: 'Six role-based hospital workspaces' },
+  { label: 'AI Features', href: '#ai-features', note: 'Assistant, OCR & predictive BI' },
+  { label: 'Patient Journey', href: '#journey', note: '7-step connected care workflow' },
+  { label: 'Departments', href: '#departments', note: 'OT, PACS, lab & clinical units' },
+  { label: 'Advantages', href: '#advantages', note: 'Hospital safety, speed & ROI' },
+];
+
 export function App() {
   const heroSectionRef = useRef<HTMLElement>(null);
+  const serviceMenuRef = useRef<HTMLDivElement>(null);
   const [scrollProgress, setScrollProgress] = useState(0);
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [serviceMenuOpen, setServiceMenuOpen] = useState(false);
+  const [mobileServiceOpen, setMobileServiceOpen] = useState(true);
   const [demoOpen, setDemoOpen] = useState(false);
   const [lightbox, setLightbox] = useState<{
     src: string;
@@ -66,6 +78,40 @@ export function App() {
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    const onResize = () => {
+      if (window.innerWidth > 1024) setMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('resize', onResize);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('resize', onResize);
+    };
+  }, [mobileMenuOpen]);
+
+  useEffect(() => {
+    if (!serviceMenuOpen) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (serviceMenuRef.current && !serviceMenuRef.current.contains(e.target as Node)) {
+        setServiceMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setServiceMenuOpen(false);
+    };
+    window.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [serviceMenuOpen]);
 
   const openLightbox = (src: string, title: string, subtitle: string) => {
     setLightbox({ src, title, subtitle });
@@ -90,11 +136,43 @@ export function App() {
           </a>
 
           <nav className="nav-links" aria-label="Primary Navigation">
-            <a href="#dashboards">6 Dashboards</a>
-            <a href="#ai-features">AI Features</a>
-            <a href="#journey">Patient Journey</a>
-            <a href="#departments">Departments</a>
-            <a href="#advantages">Advantages</a>
+            <a href="#top">Home</a>
+
+            <div
+              ref={serviceMenuRef}
+              className={`nav-dropdown ${serviceMenuOpen ? 'is-open' : ''}`}
+              onMouseEnter={() => setServiceMenuOpen(true)}
+              onMouseLeave={() => setServiceMenuOpen(false)}
+            >
+              <button
+                type="button"
+                className="nav-dropdown-trigger"
+                aria-expanded={serviceMenuOpen}
+                aria-haspopup="true"
+                onClick={() => setServiceMenuOpen((v) => !v)}
+              >
+                Service
+                <ChevronDown size={15} className="nav-dropdown-chevron" />
+              </button>
+
+              <div className="nav-dropdown-menu" role="menu" aria-label="Service Sections">
+                {SERVICE_NAV_ITEMS.map((item) => (
+                  <a
+                    key={item.href}
+                    href={item.href}
+                    role="menuitem"
+                    className="nav-dropdown-item"
+                    onClick={() => setServiceMenuOpen(false)}
+                  >
+                    <span className="nav-dropdown-item-title">{item.label}</span>
+                    <span className="nav-dropdown-item-note">{item.note}</span>
+                  </a>
+                ))}
+              </div>
+            </div>
+
+            <a href="#contact-us">Contact Us</a>
+            <a href="#about-us">About Us</a>
           </nav>
 
           <div className="nav-actions">
@@ -115,44 +193,75 @@ export function App() {
             className="mobile-menu-btn"
             onClick={() => setMobileMenuOpen((v) => !v)}
             aria-label="Toggle Menu"
+            aria-expanded={mobileMenuOpen}
+            aria-controls="mobile-nav-drawer"
           >
             {mobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
           </button>
         </div>
 
         {mobileMenuOpen && (
-          <div className="mobile-drawer">
-            <a href="#dashboards" onClick={() => setMobileMenuOpen(false)}>
-              6 Dashboards
-            </a>
-            <a href="#ai-features" onClick={() => setMobileMenuOpen(false)}>
-              AI Features
-            </a>
-            <a href="#journey" onClick={() => setMobileMenuOpen(false)}>
-              Patient Journey
-            </a>
-            <a href="#departments" onClick={() => setMobileMenuOpen(false)}>
-              Departments
-            </a>
-            <a href="#advantages" onClick={() => setMobileMenuOpen(false)}>
-              Advantages
-            </a>
-            <a
-              href="https://nexacare360hms.netlify.app/login"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Launch Live Web App
-            </a>
-            <button
-              className="btn-primary"
-              onClick={() => {
-                setMobileMenuOpen(false);
-                setDemoOpen(true);
-              }}
-            >
-              Book Live Demo
-            </button>
+          <div id="mobile-nav-drawer" className="mobile-drawer">
+            <div className="mobile-drawer-links">
+              <a href="#top" onClick={() => setMobileMenuOpen(false)}>
+                Home
+              </a>
+
+              <div className="mobile-drawer-group">
+                <button
+                  type="button"
+                  className="mobile-drawer-group-btn"
+                  aria-expanded={mobileServiceOpen}
+                  onClick={() => setMobileServiceOpen((v) => !v)}
+                >
+                  <span>Service</span>
+                  <ChevronDown
+                    size={16}
+                    className={`nav-dropdown-chevron ${mobileServiceOpen ? 'is-rotated' : ''}`}
+                  />
+                </button>
+                {mobileServiceOpen && (
+                  <div className="mobile-drawer-sublinks">
+                    {SERVICE_NAV_ITEMS.map((item) => (
+                      <a
+                        key={item.href}
+                        href={item.href}
+                        onClick={() => setMobileMenuOpen(false)}
+                      >
+                        {item.label}
+                      </a>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <a href="#contact-us" onClick={() => setMobileMenuOpen(false)}>
+                Contact Us
+              </a>
+              <a href="#about-us" onClick={() => setMobileMenuOpen(false)}>
+                About Us
+              </a>
+            </div>
+            <div className="mobile-drawer-actions">
+              <a
+                href="https://nexacare360hms.netlify.app/login"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-secondary"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                Launch Live Web App <ExternalLink size={15} />
+              </a>
+              <button
+                className="btn-primary"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setDemoOpen(true);
+                }}
+              >
+                Book Live Demo
+              </button>
+            </div>
           </div>
         )}
       </header>
@@ -244,7 +353,7 @@ export function App() {
                 </div>
               </div>
 
-              <TiltFrame maxTilt={5}>
+              <TiltFrame maxTilt={5} className="hero-visual-tilt">
                 <HeroDevicesAssembly
                   onOpenLightbox={() =>
                     openLightbox(
@@ -292,17 +401,9 @@ export function App() {
           <div className="container">
             <Reveal>
               <div className="section-header-center">
-                <span className="section-pill section-pill-dark">
-                  <Sparkles size={15} /> Intelligent Technology. Superior Care.
-                </span>
                 <h2 className="section-title">
                   AI-Powered <span className="gradient-text-light">Smart Features</span>
                 </h2>
-                <p className="section-subtitle" style={{ color: '#94a3b8' }}>
-                  NexaCare 360 AI brings built-in artificial intelligence to simplify hospital
-                  workflows, assist clinicians, process documents with OCR, and forecast financial
-                  performance.
-                </p>
               </div>
             </Reveal>
 
@@ -361,16 +462,9 @@ export function App() {
           <div className="container">
             <Reveal>
               <div className="section-header-center">
-                <span className="section-pill">
-                  <Activity size={15} /> Complete Patient Journey Management
-                </span>
                 <h2 className="section-title">
                   Smart Care. <span className="gradient-text">Seamless Journey.</span>
                 </h2>
-                <p className="section-subtitle">
-                  From online appointment booking to OPD, IPD, emergency triage, bed allocation,
-                  medication tracking, and digital records—every step is connected with precision.
-                </p>
               </div>
             </Reveal>
 
@@ -419,16 +513,9 @@ export function App() {
           <div className="container">
             <Reveal>
               <div className="section-header-center">
-                <span className="section-pill">
-                  <Sparkles size={15} /> One Platform. Every Department.
-                </span>
                 <h2 className="section-title">
                   Specialized <span className="gradient-text">Clinical Departments</span>
                 </h2>
-                <p className="section-subtitle">
-                  Empower every hospital department—from OT &amp; Surgery Scheduling to PACS Imaging
-                  and Laboratory Automation—with complete integration.
-                </p>
               </div>
             </Reveal>
 
@@ -470,22 +557,19 @@ export function App() {
                 ))}
               </div>
             </div>
+          </div>
+        </section>
 
-            {/* All-in-One Patient Care Platform Banner */}
+        {/* ALL-IN-ONE PATIENT CARE PLATFORM */}
+        <section className="patient-care-section">
+          <div className="container">
             <Reveal>
               <div className="patient-care-block">
                 <div className="patient-care-grid">
                   <div>
-                    <span className="section-pill" style={{ marginBottom: 12 }}>
-                      All-in-One Digital Healthcare Solution
-                    </span>
-                    <h3 className="section-title" style={{ fontSize: 'clamp(1.6rem, 2.5vw, 2.2rem)' }}>
+                    <h3 className="section-title" style={{ fontSize: 'clamp(1.45rem, 2.2vw, 1.95rem)' }}>
                       Complete Patient Care <span className="gradient-text">Management Platform</span>
                     </h3>
-                    <p style={{ color: 'var(--text-secondary)', fontSize: '0.98rem' }}>
-                      Deliver connected outpatient and telehealth experiences with instant doctor
-                      assignment, HD video counselling, and a unified patient portal.
-                    </p>
 
                     <div className="pillars-mini-grid">
                       {PATIENT_PLATFORM_PILLARS.map((pillar) => (
@@ -520,21 +604,14 @@ export function App() {
           </div>
         </section>
 
-        {/* ADVANTAGES & REAL-WORLD RECEPTION SHOWCASE */}
+        {/* ADVANTAGES */}
         <section id="advantages" className="advantages-section">
           <div className="container">
             <Reveal>
               <div className="section-header-center">
-                <span className="section-pill">
-                  <TrendingUp size={15} /> Proven Hospital Impact
-                </span>
                 <h2 className="section-title">
                   Why Modern Hospitals Choose <span className="gradient-text">NexaCare 360 AI</span>
                 </h2>
-                <p className="section-subtitle">
-                  Measurable improvements in patient safety, operational speed, staff coordination,
-                  and financial predictability from day one.
-                </p>
               </div>
             </Reveal>
 
@@ -550,8 +627,12 @@ export function App() {
                 </Reveal>
               ))}
             </div>
+          </div>
+        </section>
 
-            {/* Real-world Reception Desk Showcase */}
+        {/* REAL-WORLD RECEPTION SHOWCASE */}
+        <section className="reception-section">
+          <div className="container">
             <Reveal>
               <div className="reception-showcase">
                 <div
@@ -602,8 +683,8 @@ export function App() {
           </div>
         </section>
 
-        {/* FINAL CTA BANNER */}
-        <section className="cta-banner-section">
+        {/* FINAL CTA BANNER / CONTACT US */}
+        <section id="contact-us" className="cta-banner-section">
           <div className="container">
             <Reveal direction="scale">
               <div className="cta-banner-box">
@@ -631,8 +712,8 @@ export function App() {
         </section>
       </main>
 
-      {/* FOOTER */}
-      <footer className="footer">
+      {/* FOOTER / ABOUT US */}
+      <footer id="about-us" className="footer">
         <div className="container">
           <div className="footer-grid">
             <div>

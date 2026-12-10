@@ -205,8 +205,9 @@ export const HeroMotionBackground: React.FC<HeroMotionBackgroundProps> = ({ cont
 
     const initScene = () => {
       const pCount = width < 768 ? 55 : 115;
+      const spreadY = width <= 1024 ? Math.max(1, height / 620) : 1;
       particles = Array.from({ length: pCount }, (_, i) => {
-        const y = (Math.random() - 0.5) * 660;
+        const y = (Math.random() - 0.5) * 660 * spreadY;
         return {
           x: (Math.random() - 0.5) * 1400,
           y,
@@ -221,13 +222,16 @@ export const HeroMotionBackground: React.FC<HeroMotionBackgroundProps> = ({ cont
         };
       });
 
+      const spreadX = width < 768 ? 0.58 : width <= 1024 ? 0.8 : 1;
+      const sizeScale = width < 768 ? 0.72 : 1;
+
       const solidConfigs: Omit<FloatingSolid3D, 'rx' | 'ry' | 'rz'>[] = [
-        { x: -460, y: -170, z: 80, radius: 54, vrx: 0.008, vry: 0.011, vrz: 0.004, bobPhase: 0.3, color: '56, 189, 248', kind: 'octahedron' },
-        { x: 480, y: -165, z: -40, radius: 66, vrx: -0.007, vry: 0.01, vrz: -0.005, bobPhase: 1.7, color: '52, 211, 153', kind: 'octahedron' },
-        { x: 390, y: 205, z: 120, radius: 48, vrx: 0.01, vry: -0.009, vrz: 0.006, bobPhase: 3.1, color: '34, 211, 238', kind: 'prism' },
-        { x: -370, y: 195, z: 160, radius: 42, vrx: -0.009, vry: -0.012, vrz: 0.005, bobPhase: 4.5, color: '96, 165, 250', kind: 'prism' },
-        { x: 40, y: -230, z: 220, radius: 34, vrx: 0.011, vry: 0.013, vrz: -0.006, bobPhase: 2.4, color: '52, 211, 153', kind: 'octahedron' },
-        { x: 140, y: 235, z: -90, radius: 52, vrx: 0.006, vry: -0.008, vrz: 0.004, bobPhase: 5.1, color: '56, 189, 248', kind: 'octahedron' },
+        { x: -460 * spreadX, y: -170 * spreadY, z: 80, radius: 54 * sizeScale, vrx: 0.008, vry: 0.011, vrz: 0.004, bobPhase: 0.3, color: '56, 189, 248', kind: 'octahedron' },
+        { x: 480 * spreadX, y: -165 * spreadY, z: -40, radius: 66 * sizeScale, vrx: -0.007, vry: 0.01, vrz: -0.005, bobPhase: 1.7, color: '52, 211, 153', kind: 'octahedron' },
+        { x: 390 * spreadX, y: 205 * spreadY, z: 120, radius: 48 * sizeScale, vrx: 0.01, vry: -0.009, vrz: 0.006, bobPhase: 3.1, color: '34, 211, 238', kind: 'prism' },
+        { x: -370 * spreadX, y: 195 * spreadY, z: 160, radius: 42 * sizeScale, vrx: -0.009, vry: -0.012, vrz: 0.005, bobPhase: 4.5, color: '96, 165, 250', kind: 'prism' },
+        { x: 40 * spreadX, y: -230 * spreadY, z: 220, radius: 34 * sizeScale, vrx: 0.011, vry: 0.013, vrz: -0.006, bobPhase: 2.4, color: '52, 211, 153', kind: 'octahedron' },
+        { x: 140 * spreadX, y: 235 * spreadY, z: -90, radius: 52 * sizeScale, vrx: 0.006, vry: -0.008, vrz: 0.004, bobPhase: 5.1, color: '56, 189, 248', kind: 'octahedron' },
       ];
 
       solids = solidConfigs.map((cfg) => ({
@@ -268,6 +272,7 @@ export const HeroMotionBackground: React.FC<HeroMotionBackgroundProps> = ({ cont
     visibilityObserver.observe(canvas);
 
     const onPointerMove = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') return;
       if (!hostEl) return;
       const rect = hostEl.getBoundingClientRect();
       const px = e.clientX - rect.left;
@@ -335,38 +340,69 @@ export const HeroMotionBackground: React.FC<HeroMotionBackgroundProps> = ({ cont
     let lastNow = performance.now();
 
     const draw3DRibbonHelix = (camRx: number, camRy: number, fov: number) => {
-      const centerX = width > 960 ? width * 0.62 : width * 0.5;
+      const isVertical = width <= 1024;
+      const centerX = isVertical ? width * 0.5 : width * 0.62;
       const centerY = height * 0.5;
-      const camZ = 680;
-      const steps = 46;
-      const span = width > 960 ? 860 : 540;
-      const radius = 115;
+      const camZ = isVertical ? 700 : 680;
+      const steps = isVertical ? 58 : 46;
 
       const strandA: (Projected | null)[] = [];
       const strandB: (Projected | null)[] = [];
 
-      for (let i = 0; i < steps; i++) {
-        const t = i / (steps - 1);
-        const angle = t * Math.PI * 3.4 + time * 1.15;
-        const xBase = (t - 0.5) * span;
-        const yTilt = (t - 0.5) * -170;
+      if (isVertical) {
+        const verticalSpan = Math.max(height * 1.08, 760);
+        const radius = width < 520 ? Math.max(82, width * 0.27) : Math.min(145, width * 0.22);
 
-        const pA: Vec3 = {
-          x: xBase,
-          y: yTilt + Math.sin(angle) * radius,
-          z: Math.cos(angle) * radius,
-        };
-        const pB: Vec3 = {
-          x: xBase,
-          y: yTilt + Math.sin(angle + Math.PI) * radius,
-          z: Math.cos(angle + Math.PI) * radius,
-        };
+        for (let i = 0; i < steps; i++) {
+          const t = i / (steps - 1);
+          const angle = t * Math.PI * 4.2 + time * 1.15;
+          const yBase = (t - 0.5) * verticalSpan;
+          const xDrift = Math.sin(t * Math.PI * 2 + time * 0.35) * (width < 520 ? 18 : 34);
 
-        const rotA = rotate3D(pA, camRx * 0.25 + 0.12, camRy * 0.28 - 0.18, 0.14);
-        const rotB = rotate3D(pB, camRx * 0.25 + 0.12, camRy * 0.28 - 0.18, 0.14);
+          const pA: Vec3 = {
+            x: xDrift + Math.sin(angle) * radius,
+            y: yBase,
+            z: Math.cos(angle) * radius,
+          };
+          const pB: Vec3 = {
+            x: xDrift + Math.sin(angle + Math.PI) * radius,
+            y: yBase,
+            z: Math.cos(angle + Math.PI) * radius,
+          };
 
-        strandA.push(project(rotA, centerX, centerY, fov, camZ));
-        strandB.push(project(rotB, centerX, centerY, fov, camZ));
+          const rotA = rotate3D(pA, camRx * 0.22 + 0.08, camRy * 0.28, -0.06);
+          const rotB = rotate3D(pB, camRx * 0.22 + 0.08, camRy * 0.28, -0.06);
+
+          strandA.push(project(rotA, centerX, centerY, fov, camZ));
+          strandB.push(project(rotB, centerX, centerY, fov, camZ));
+        }
+      } else {
+        const span = 860;
+        const radius = 115;
+
+        for (let i = 0; i < steps; i++) {
+          const t = i / (steps - 1);
+          const angle = t * Math.PI * 3.4 + time * 1.15;
+          const xBase = (t - 0.5) * span;
+          const yTilt = (t - 0.5) * -170;
+
+          const pA: Vec3 = {
+            x: xBase,
+            y: yTilt + Math.sin(angle) * radius,
+            z: Math.cos(angle) * radius,
+          };
+          const pB: Vec3 = {
+            x: xBase,
+            y: yTilt + Math.sin(angle + Math.PI) * radius,
+            z: Math.cos(angle + Math.PI) * radius,
+          };
+
+          const rotA = rotate3D(pA, camRx * 0.25 + 0.12, camRy * 0.28 - 0.18, 0.14);
+          const rotB = rotate3D(pB, camRx * 0.25 + 0.12, camRy * 0.28 - 0.18, 0.14);
+
+          strandA.push(project(rotA, centerX, centerY, fov, camZ));
+          strandB.push(project(rotB, centerX, centerY, fov, camZ));
+        }
       }
 
       // Helix glowing rungs
